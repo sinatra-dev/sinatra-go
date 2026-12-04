@@ -989,7 +989,7 @@ type CreateTaskRequest struct {
 	// Prompt What to do, as you'd ask a teammate. Up to 100,000 characters, after trimming.
 	Prompt string `json:"prompt"`
 
-	// Repo `owner/name` of a repository connected to the workspace. Omit it to let the agent choose.
+	// Repo `owner/name` of a repository connected to the workspace. Omit it to use the workspace's only connected repository, even an empty one; with several, the agent picks.
 	Repo *string `json:"repo,omitempty"`
 
 	// Title The task's title, up to 200 characters. Defaults to the prompt's first line, cut to 80 characters.
