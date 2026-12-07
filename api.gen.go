@@ -92,6 +92,24 @@ func (e ConnectorCatalogEntryAcknowledgementsTokenWarningSeverity) Valid() bool 
 	}
 }
 
+// Defines values for ConnectorCatalogEntryAcknowledgementsWifWarningSeverity.
+const (
+	ConnectorCatalogEntryAcknowledgementsWifWarningSeverityCaution ConnectorCatalogEntryAcknowledgementsWifWarningSeverity = "caution"
+	ConnectorCatalogEntryAcknowledgementsWifWarningSeverityDanger  ConnectorCatalogEntryAcknowledgementsWifWarningSeverity = "danger"
+)
+
+// Valid indicates whether the value is a known member of the ConnectorCatalogEntryAcknowledgementsWifWarningSeverity enum.
+func (e ConnectorCatalogEntryAcknowledgementsWifWarningSeverity) Valid() bool {
+	switch e {
+	case ConnectorCatalogEntryAcknowledgementsWifWarningSeverityCaution:
+		return true
+	case ConnectorCatalogEntryAcknowledgementsWifWarningSeverityDanger:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConnectorDisconnectedOk.
 const (
 	ConnectorDisconnectedOkTrue ConnectorDisconnectedOk = true
@@ -762,6 +780,28 @@ type ConnectorCatalogEntry struct {
 				Title    string                                                    `json:"title"`
 			} `json:"warning"`
 		} `json:"token,omitempty"`
+
+		// Wif What connecting by workload identity federation means. Present when `methods` includes `wif`.
+		Wif *struct {
+			// Confirmations Statements the person confirms one by one, each with its own checkbox, before connecting.
+			Confirmations []string `json:"confirmations"`
+			Text          string   `json:"text"`
+
+			// Version Send it as `acknowledgementVersion` to confirm you accepted this text.
+			Version string `json:"version"`
+
+			// Warning Show it before the text. `null` when the provider enforces read-only access.
+			Warning *struct {
+				Body string `json:"body"`
+
+				// Items What an agent could do if the access allows it.
+				Items []string `json:"items"`
+
+				// Severity `danger` when the token's or account's own permissions are the only limit, `caution` when Sinatra only asks for read-only access.
+				Severity ConnectorCatalogEntryAcknowledgementsWifWarningSeverity `json:"severity"`
+				Title    string                                                  `json:"title"`
+			} `json:"warning"`
+		} `json:"wif,omitempty"`
 	} `json:"acknowledgements"`
 
 	// ConnectUrl The dashboard page that opens this connector's connect dialog. Add `project`, `name` and `method` (`oauth` or `token`) to its query to fill the dialog in; signing in at the provider and accepting the warning happen there, in a workspace owner's or admin's browser.
@@ -773,7 +813,7 @@ type ConnectorCatalogEntry struct {
 	// LeftAtProvider Only for a connector that can be signed in to and whose provider keeps its MCP server listed as an authorized application after a disconnect: what stays there and where to remove it.
 	LeftAtProvider *string `json:"leftAtProvider,omitempty"`
 
-	// Methods How it can be connected. `token`: paste a provider token. `oauth`: sign in at the provider from the dashboard.
+	// Methods How it can be connected. `token`: paste a provider token. `oauth`: sign in at the provider from the dashboard. `wif`: let Sinatra act as your service account through workload identity federation.
 	Methods []string `json:"methods"`
 	Name    string   `json:"name"`
 
@@ -804,11 +844,23 @@ type ConnectorCatalogEntry struct {
 	// Summary What the agent can read through this connector.
 	Summary string `json:"summary"`
 
-	// TokenHelp Where to create a token at the provider.
+	// TokenHelp Where to create a token at the provider. Empty for a connector that takes no token.
 	TokenHelp string `json:"tokenHelp"`
 
-	// TokenHelpUrl The provider page where a token is created.
+	// TokenHelpUrl The provider page where a token is created; for a connector that takes no token, the provider's page on how it is connected.
 	TokenHelpUrl string `json:"tokenHelpUrl"`
+
+	// Wif Only for a connector whose `methods` include `wif`: what your workload identity provider and service account binding trust.
+	Wif *struct {
+		// Help What happens at the provider when you connect this way.
+		Help string `json:"help"`
+
+		// Issuer Sinatra's OIDC issuer URL. Your workload identity provider trusts it.
+		Issuer string `json:"issuer"`
+
+		// Subject The subject Sinatra signs for this workspace. Your provider's attribute condition and the service account binding name it.
+		Subject string `json:"subject"`
+	} `json:"wif,omitempty"`
 }
 
 // ConnectorCatalogEntryAcknowledgementWarningSeverity `danger` when the token's or account's own permissions are the only limit, `caution` when Sinatra only asks for read-only access.
@@ -819,6 +871,9 @@ type ConnectorCatalogEntryAcknowledgementsOauthWarningSeverity string
 
 // ConnectorCatalogEntryAcknowledgementsTokenWarningSeverity `danger` when the token's or account's own permissions are the only limit, `caution` when Sinatra only asks for read-only access.
 type ConnectorCatalogEntryAcknowledgementsTokenWarningSeverity string
+
+// ConnectorCatalogEntryAcknowledgementsWifWarningSeverity `danger` when the token's or account's own permissions are the only limit, `caution` when Sinatra only asks for read-only access.
+type ConnectorCatalogEntryAcknowledgementsWifWarningSeverity string
 
 // ConnectorConnectRequest defines model for ConnectorConnectRequest.
 type ConnectorConnectRequest struct {
@@ -880,6 +935,15 @@ type ConnectorConnected struct {
 
 	// Status `active` once agents can use it. Other statuses can appear.
 	Status string `json:"status"`
+
+	// Wif Only for a connection made by workload identity federation (`method` `wif`).
+	Wif *struct {
+		// Provider The workload identity provider's full resource name.
+		Provider string `json:"provider"`
+
+		// ServiceAccount The service account Sinatra acts as.
+		ServiceAccount string `json:"serviceAccount"`
+	} `json:"wif,omitempty"`
 }
 
 // ConnectorConnection A workspace connection. No token, ciphertext or part of a token is ever returned.
@@ -915,6 +979,15 @@ type ConnectorConnection struct {
 
 	// Status `active` once agents can use it. Other statuses can appear.
 	Status string `json:"status"`
+
+	// Wif Only for a connection made by workload identity federation (`method` `wif`).
+	Wif *struct {
+		// Provider The workload identity provider's full resource name.
+		Provider string `json:"provider"`
+
+		// ServiceAccount The service account Sinatra acts as.
+		ServiceAccount string `json:"serviceAccount"`
+	} `json:"wif,omitempty"`
 }
 
 // ConnectorDisconnected defines model for ConnectorDisconnected.
@@ -935,6 +1008,30 @@ type ConnectorDisconnectedOk bool
 
 // ConnectorDisconnectedProviderRevocation Only for a signed-in connection that held tokens: `revoked` when Sinatra revoked its access at the provider, `failed` when it could not (remove the access in your account at the provider).
 type ConnectorDisconnectedProviderRevocation string
+
+// ConnectorWifConnectRequest defines model for ConnectorWifConnectRequest.
+type ConnectorWifConnectRequest struct {
+	// AcknowledgementVersion The catalog entry's `acknowledgements.wif.version`, confirming you accepted its text.
+	AcknowledgementVersion string `json:"acknowledgementVersion"`
+
+	// Confirmations Required: the catalog entry's `acknowledgements.wif.confirmations`, exactly and in order, each accepted by the person connecting.
+	Confirmations *[]string `json:"confirmations,omitempty"`
+
+	// Connector A catalog entry's `id` whose `methods` include `wif`.
+	Connector string `json:"connector"`
+
+	// Label Your name for the connection, 1 to 64 characters with no line breaks, control or invisible format characters. Defaults to `projectRef`, or to `default` without one.
+	Label *string `json:"label,omitempty"`
+
+	// ProjectRef The provider's reference, in the provider's format, such as a Cloud SQL instance connection name (`project:region:instance`). Required when the catalog entry's `reference.required` is `true`.
+	ProjectRef *string `json:"projectRef,omitempty"`
+
+	// Provider The workload identity provider's full resource name: `//iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
+	Provider string `json:"provider"`
+
+	// ServiceAccount The email of the service account Sinatra acts as, ending in `.iam.gserviceaccount.com`.
+	ServiceAccount string `json:"serviceAccount"`
+}
 
 // Connectors defines model for Connectors.
 type Connectors struct {
@@ -1078,10 +1175,10 @@ type EmailPreferences struct {
 
 // ErrorBody The body of every error response.
 type ErrorBody struct {
-	// BillingUrl The settings section that fixes the refusal: your model credentials or billing, on `payment_required`; billing, when starting a task, on `capacity_full`.
+	// BillingUrl The settings section that fixes the refusal: your model credentials, on `credentials_required`; billing, on `payment_required`, and when starting a task, on `capacity_full`.
 	BillingUrl *string `json:"billingUrl,omitempty"`
 
-	// Error A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_missing`, `telegram_unavailable`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `workspace_limit`.
+	// Error A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `credentials_required`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_provider`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_service_account`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unavailable`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_missing`, `telegram_unavailable`, `turn_cap_locked`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `wif_api_disabled`, `wif_impersonate_refused`, `wif_not_workspace_scoped`, `wif_sts_refused`, `workspace_limit`.
 	Error string `json:"error"`
 
 	// MessageId On `unavailable`: the message that was saved but not sent yet. Retry with it as the `Idempotency-Key`.
@@ -1096,7 +1193,7 @@ type ErrorBody struct {
 	// Reason A sentence saying what went wrong and, where it helps, what to do. Written to show to a person.
 	Reason *string `json:"reason,omitempty"`
 
-	// Refusal Why a start was refused, on `payment_required` and `github_not_connected`. For `payment_required`: `own_credentials_required` or `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.
+	// Refusal Why a start was refused, on `credentials_required`, `payment_required` and `github_not_connected`. For `credentials_required`: `own_credentials_required`. For `payment_required`: `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.
 	Refusal *string `json:"refusal,omitempty"`
 
 	// RequestId The request's id. Present on some errors, not all; the `x-request-id` response header always carries it. Share it with support.
@@ -1206,7 +1303,7 @@ type RecurringTask struct {
 	// PausedAt When it was paused. `null` while scheduled runs are on.
 	PausedAt *time.Time `json:"pausedAt"`
 
-	// PausedReason `user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or billing stopped the start, and this says why. `null` while scheduled runs are on.
+	// PausedReason `user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or no model is connected, and this says why. `null` while scheduled runs are on.
 	PausedReason *string `json:"pausedReason"`
 
 	// Prompt What each run asks.
@@ -1244,7 +1341,7 @@ type RecurringTaskDetail struct {
 		// OwnerUserId The user id of the owner the run's task starts as.
 		OwnerUserId string `json:"ownerUserId"`
 
-		// Reason Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `payment_required`. `null` when there's nothing to say. Other codes can appear.
+		// Reason Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `turn_cap_locked` (an earlier run's task stopped at the Free plan's 60-minute limit), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `credentials_required` or `payment_required`. `null` when there's nothing to say. Other codes can appear.
 		Reason *string `json:"reason"`
 
 		// ReasonText A sentence saying why the run didn't start, to show a person. `null` when there's none.
@@ -1316,7 +1413,7 @@ type RecurringTaskList struct {
 		// PausedAt When it was paused. `null` while scheduled runs are on.
 		PausedAt *time.Time `json:"pausedAt"`
 
-		// PausedReason `user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or billing stopped the start, and this says why. `null` while scheduled runs are on.
+		// PausedReason `user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or no model is connected, and this says why. `null` while scheduled runs are on.
 		PausedReason *string `json:"pausedReason"`
 
 		// Prompt What each run asks.
@@ -1378,7 +1475,7 @@ type RecurringTaskRun struct {
 	// OwnerUserId The user id of the owner the run's task starts as.
 	OwnerUserId string `json:"ownerUserId"`
 
-	// Reason Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `payment_required`. `null` when there's nothing to say. Other codes can appear.
+	// Reason Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `turn_cap_locked` (an earlier run's task stopped at the Free plan's 60-minute limit), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `credentials_required` or `payment_required`. `null` when there's nothing to say. Other codes can appear.
 	Reason *string `json:"reason"`
 
 	// ReasonText A sentence saying why the run didn't start, to show a person. `null` when there's none.
@@ -1405,7 +1502,7 @@ type RecurringTaskRun struct {
 
 // RecurringTaskRunError An error from running a recurring task now.
 type RecurringTaskRunError struct {
-	// BillingUrl The settings section that fixes the refusal: your model credentials or billing, on `payment_required`; billing, when starting a task, on `capacity_full`.
+	// BillingUrl The settings section that fixes the refusal: your model credentials, on `credentials_required`; billing, on `payment_required`, and when starting a task, on `capacity_full`.
 	BillingUrl *string `json:"billingUrl,omitempty"`
 
 	// Error A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear.
@@ -1423,7 +1520,7 @@ type RecurringTaskRunError struct {
 	// Reason A sentence saying what went wrong and, where it helps, what to do. Written to show to a person.
 	Reason *string `json:"reason,omitempty"`
 
-	// Refusal Why a start was refused, on `payment_required` and `github_not_connected`. For `payment_required`: `own_credentials_required` or `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.
+	// Refusal Why a start was refused, on `credentials_required`, `payment_required` and `github_not_connected`. For `credentials_required`: `own_credentials_required`. For `payment_required`: `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.
 	Refusal *string `json:"refusal,omitempty"`
 
 	// RequestId The request's id. Present on some errors, not all; the `x-request-id` response header always carries it. Share it with support.
@@ -2441,6 +2538,9 @@ type BillingPortalJSONRequestBody = BillingPortalRequest
 
 // ConnectorsConnectJSONRequestBody defines body for ConnectorsConnect for application/json ContentType.
 type ConnectorsConnectJSONRequestBody = ConnectorConnectRequest
+
+// ConnectorsConnectWithWifJSONRequestBody defines body for ConnectorsConnectWithWif for application/json ContentType.
+type ConnectorsConnectWithWifJSONRequestBody = ConnectorWifConnectRequest
 
 // WorkspaceAccessCreateInviteJSONRequestBody defines body for WorkspaceAccessCreateInvite for application/json ContentType.
 type WorkspaceAccessCreateInviteJSONRequestBody = WorkspaceInviteCreateRequest
@@ -3694,6 +3794,53 @@ func newConnectorsConnectRequestWithBody(server string, workspaceId string, cont
 	}
 
 	operationPath := fmt.Sprintf("/v1/workspaces/%s/connectors", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// newConnectorsConnectWithWifRequest calls the generic ConnectorsConnectWithWif builder with application/json body
+func newConnectorsConnectWithWifRequest(server string, workspaceId string, body ConnectorsConnectWithWifJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return newConnectorsConnectWithWifRequestWithBody(server, workspaceId, "application/json", bodyReader)
+}
+
+// newConnectorsConnectWithWifRequestWithBody constructs an http.Request for the ConnectorsConnectWithWif method, with any body, and a specified content type
+func newConnectorsConnectWithWifRequestWithBody(server string, workspaceId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "workspaceId", workspaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/workspaces/%s/connectors/wif", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}

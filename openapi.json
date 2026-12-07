@@ -2267,6 +2267,210 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/connectors/wif": {
+      "post": {
+        "operationId": "connectors.connectWithWif",
+        "tags": [
+          "Connectors"
+        ],
+        "summary": "Connect a service by workload identity federation",
+        "description": "Owner or admin only. For a catalog entry whose `methods` include `wif`, such as Google Cloud SQL. Your workload identity provider must trust the catalog entry's `wif.issuer` for its `wif.subject`, and that subject must be allowed to act as `serviceAccount`. Sinatra mints a token for the service account once to check the setup, and stores the connection only when that works. You send no key or token.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorWifConnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new connection, with no token.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `acknowledgement_required`: `acknowledgementVersion` or `confirmations` isn't the catalog entry's current acknowledgement for this way to connect.\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `connector_cap_exceeded`: The workspace has reached its limit of 20 connections. Disconnect one first.\n- `invalid_body`: Send `connector`, `provider`, `serviceAccount` and `acknowledgementVersion` as strings and `confirmations` as an array of strings, and optionally `projectRef` and `label`. No other fields are accepted.\n- `invalid_label`: `label`, or `projectRef` when no label is sent, isn't 1 to 64 characters once trimmed, or contains a line break, another control character, or an invisible format character such as a zero-width space or a bidirectional override.\n- `invalid_project_ref`: `projectRef` isn't in the provider's format.\n- `invalid_provider`: Enter the provider's full resource name with the project number, not the project ID: //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.\n- `invalid_service_account`: Enter a service account email ending in .iam.gserviceaccount.com.\n- `method_not_supported`: The connector can't be connected by workload identity federation.\n- `wif_api_disabled`: Google refused because the IAM Service Account Credentials API isn't enabled in your project. Enable it and the Cloud SQL Admin API (iamcredentials.googleapis.com and sqladmin.googleapis.com), then try again.\n- `wif_impersonate_refused`: Sinatra can't act as that service account yet. Grant this workspace's subject the Workload Identity User role on it. A grant you just added can take a few minutes to apply, so try again shortly.\n- `wif_not_workspace_scoped`: Your Google Cloud setup would let other Sinatra workspaces act as this service account. Keep the provider's attribute condition naming this workspace's subject, and bind the service account to this workspace's subject only, not the whole pool. Then try again.\n- `wif_sts_refused`: Google didn't accept Sinatra's token. Check that the provider's issuer is Sinatra's, its attribute condition names this workspace's subject, and the provider name is right.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The `error` code says which:\n\n- `actor_not_authorized`: Only a current workspace owner or admin can connect a service.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `connector_not_found`: No connector in the catalog has that id. `GET /v1/workspaces/{workspaceId}/connectors` lists them.\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist. Also answered when connectors aren't turned on for the workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. The `error` code says which:\n\n- `connector_label_taken`: Another of the workspace's connections already has the `serverName` this label gives. Choose another label.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable. The `error` code says which:\n\n- `provider_unavailable`: Google or Sinatra's signing key didn't answer. Nothing was stored; try again.\n- `unavailable`: Connecting this way isn't set up on this deployment, or token encryption is unavailable.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/connectors/{connectionId}": {
       "delete": {
         "operationId": "connectors.disconnect",
@@ -7428,7 +7632,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full. `reason` is the message to show, the same one the dashboard shows. When starting a task, the body also has `plan`, `running`, `queued` and `billingUrl`.\n- `github_not_connected`: The start names a repository but the workspace isn't connected to GitHub (`refusal` is `missing`), or its GitHub App installation is suspended (`refusal` is `suspended`). Without GitHub, a start that names no repository runs: it can answer, research or plan. `reason` says what to do and ends with `settingsUrl`: the workspace's Integrations settings, where an owner or admin connects GitHub, or the installation's page on GitHub when it's suspended.\n- `idempotency_conflict`: The `Idempotency-Key` was already used for a start with a different prompt, or a different repository, title or model if the retry sends them.\n- `payment_required`: Billing would stop the task: you have no model access in this workspace (`refusal` is `own_credentials_required`), or its subscription is past due (`refusal` is `subscription_inactive`). `reason` says what to do and ends with `billingUrl`, the settings section that fixes it: your model credentials for `own_credentials_required`, billing for `subscription_inactive`.",
+            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full. `reason` is the message to show, the same one the dashboard shows. When starting a task, the body also has `plan`, `running`, `queued` and `billingUrl`.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The start names a repository but the workspace isn't connected to GitHub (`refusal` is `missing`), or its GitHub App installation is suspended (`refusal` is `suspended`). Without GitHub, a start that names no repository runs: it can answer, research or plan. `reason` says what to do and ends with `settingsUrl`: the workspace's Integrations settings, where an owner or admin connects GitHub, or the installation's page on GitHub when it's suspended.\n- `idempotency_conflict`: The `Idempotency-Key` was already used for a start with a different prompt, or a different repository, title or model if the retry sends them.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -9855,7 +10059,7 @@
           "Recurring tasks"
         ],
         "summary": "Create a recurring task",
-        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 10 recurring tasks that aren't paused in a workspace. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
+        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 10 recurring tasks that aren't paused in a workspace. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Model access, billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -9942,7 +10146,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: Billing would stop the task: you have no model access in this workspace (`refusal` is `own_credentials_required`), or its subscription is past due (`refusal` is `subscription_inactive`). `reason` says what to do and ends with `billingUrl`, the settings section that fixes it: your model credentials for `own_credentials_required`, billing for `subscription_inactive`.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10179,7 +10383,7 @@
           "Recurring tasks"
         ],
         "summary": "Edit a recurring task",
-        "description": "Changes a recurring task's name, prompt, schedule, time zone or email setting. Only the owner can edit it. Fields you leave out stay as they are, and a paused recurring task stays paused. Billing and the GitHub connection are checked again, as for a create. Runs already made keep the prompt and name they had.",
+        "description": "Changes a recurring task's name, prompt, schedule, time zone or email setting. Only the owner can edit it. Fields you leave out stay as they are, and a paused recurring task stays paused. Model access, billing and the GitHub connection are checked again, as for a create. Runs already made keep the prompt and name they had.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -10290,7 +10494,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: Billing would stop the task: you have no model access in this workspace (`refusal` is `own_credentials_required`), or its subscription is past due (`refusal` is `subscription_inactive`). `reason` says what to do and ends with `billingUrl`, the settings section that fixes it: your model credentials for `own_credentials_required`, billing for `subscription_inactive`.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10955,7 +11159,7 @@
           "Recurring tasks"
         ],
         "summary": "Run a recurring task now",
-        "description": "Starts one run of a recurring task now, without changing its schedule. Only the owner can run it, and the run's task is theirs. It works while the recurring task is paused, and doesn't resume it. A run doesn't start while an earlier run's task is still running, queued or waiting for a reply, and starting it goes through the same billing, GitHub and queue checks as a start from this API. When the run doesn't start, the error body's `run` is the run as recorded, with its `outcome` and `reason`.",
+        "description": "Starts one run of a recurring task now, without changing its schedule. Only the owner can run it, and the run's task is theirs. It works while the recurring task is paused, and doesn't resume it. A run doesn't start while an earlier run's task is still running, queued or waiting for a reply, and starting it goes through the same model access, billing, GitHub and queue checks as a start from this API. When the run doesn't start, the error body's `run` is the run as recorded, with its `outcome` and `reason`.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -11056,7 +11260,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full, so the run didn't start. `reason` is the message to show, the same one the dashboard shows.\n- `feature_off`: Recurring tasks were turned off for the workspace while the run was starting.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `owner_left`: The owner is no longer a member of the workspace.\n- `payment_required`: Billing would stop the task: you have no model access in this workspace (`refusal` is `own_credentials_required`), or its subscription is past due (`refusal` is `subscription_inactive`). `reason` says what to do and ends with `billingUrl`, the settings section that fixes it: your model credentials for `own_credentials_required`, billing for `subscription_inactive`.\n- `previous_run_active`: An earlier run's task is still running or queued, or another run is still starting. Try again once it finishes.\n- `start_failed`: The run couldn't start before the recurring task's next scheduled time.\n- `task_missing`: The recurring task was deleted while the run was starting.\n- `waiting_for_reply`: An earlier run's task is waiting for a reply. Answer it or dismiss it, then try again.",
+            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full, so the run didn't start. `reason` is the message to show, the same one the dashboard shows.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `feature_off`: Recurring tasks were turned off for the workspace while the run was starting.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `owner_left`: The owner is no longer a member of the workspace.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `previous_run_active`: An earlier run's task is still running or queued, or another run is still starting. Try again once it finishes.\n- `start_failed`: The run couldn't start before the recurring task's next scheduled time.\n- `task_missing`: The recurring task was deleted while the run was starting.\n- `turn_cap_locked`: An earlier run's task stopped at the Free plan's 60-minute limit. Open it to continue it or dismiss it, then try again.\n- `waiting_for_reply`: An earlier run's task is waiting for a reply. Answer it or dismiss it, then try again.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -11531,7 +11735,7 @@
             "items": {
               "type": "string"
             },
-            "description": "How it can be connected. `token`: paste a provider token. `oauth`: sign in at the provider from the dashboard."
+            "description": "How it can be connected. `token`: paste a provider token. `oauth`: sign in at the provider from the dashboard. `wif`: let Sinatra act as your service account through workload identity federation."
           },
           "reference": {
             "anyOf": [
@@ -11573,11 +11777,11 @@
           },
           "tokenHelp": {
             "type": "string",
-            "description": "Where to create a token at the provider."
+            "description": "Where to create a token at the provider. Empty for a connector that takes no token."
           },
           "tokenHelpUrl": {
             "type": "string",
-            "description": "The provider page where a token is created."
+            "description": "The provider page where a token is created; for a connector that takes no token, the provider's page on how it is connected."
           },
           "providerGuidance": {
             "type": "string",
@@ -11586,6 +11790,29 @@
           "oauthHelp": {
             "description": "Only for a connector that can be signed in to: what happens at the provider when you sign in.",
             "type": "string"
+          },
+          "wif": {
+            "description": "Only for a connector whose `methods` include `wif`: what your workload identity provider and service account binding trust.",
+            "type": "object",
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "description": "Sinatra's OIDC issuer URL. Your workload identity provider trusts it."
+              },
+              "subject": {
+                "type": "string",
+                "description": "The subject Sinatra signs for this workspace. Your provider's attribute condition and the service account binding name it."
+              },
+              "help": {
+                "type": "string",
+                "description": "What happens at the provider when you connect this way."
+              }
+            },
+            "required": [
+              "issuer",
+              "subject",
+              "help"
+            ]
           },
           "leftAtProvider": {
             "description": "Only for a connector that can be signed in to and whose provider keeps its MCP server listed as an authorized application after a disconnect: what stays there and where to remove it.",
@@ -11791,6 +12018,72 @@
                   "warning",
                   "confirmations"
                 ]
+              },
+              "wif": {
+                "description": "What connecting by workload identity federation means. Present when `methods` includes `wif`.",
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "description": "Send it as `acknowledgementVersion` to confirm you accepted this text."
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "caution",
+                              "danger"
+                            ],
+                            "description": "`danger` when the token's or account's own permissions are the only limit, `caution` when Sinatra only asks for read-only access."
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "What an agent could do if the access allows it."
+                          }
+                        },
+                        "required": [
+                          "severity",
+                          "title",
+                          "body",
+                          "items"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Show it before the text. `null` when the provider enforces read-only access."
+                  },
+                  "confirmations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Statements the person confirms one by one, each with its own checkbox, before connecting."
+                  }
+                },
+                "required": [
+                  "version",
+                  "text",
+                  "warning",
+                  "confirmations"
+                ]
               }
             },
             "description": "One acknowledgement per way to connect. Show the one for the method used, and connect only once every confirmation is accepted."
@@ -11911,6 +12204,24 @@
             ],
             "description": "The connecting user's name, or their GitHub login as `@login`, the way the workspace's members list shows them. `null` when they have neither, or are no longer a member."
           },
+          "wif": {
+            "description": "Only for a connection made by workload identity federation (`method` `wif`).",
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "description": "The workload identity provider's full resource name."
+              },
+              "serviceAccount": {
+                "type": "string",
+                "description": "The service account Sinatra acts as."
+              }
+            },
+            "required": [
+              "provider",
+              "serviceAccount"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -11989,6 +12300,24 @@
             ],
             "description": "The connecting user's name, or their GitHub login as `@login`, the way the workspace's members list shows them. `null` when they have neither, or are no longer a member."
           },
+          "wif": {
+            "description": "Only for a connection made by workload identity federation (`method` `wif`).",
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "description": "The workload identity provider's full resource name."
+              },
+              "serviceAccount": {
+                "type": "string",
+                "description": "The service account Sinatra acts as."
+              }
+            },
+            "required": [
+              "provider",
+              "serviceAccount"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -12038,6 +12367,49 @@
           "ok",
           "revokeAtProvider"
         ]
+      },
+      "ConnectorWifConnectRequest": {
+        "type": "object",
+        "properties": {
+          "connector": {
+            "type": "string",
+            "description": "A catalog entry's `id` whose `methods` include `wif`."
+          },
+          "projectRef": {
+            "description": "The provider's reference, in the provider's format, such as a Cloud SQL instance connection name (`project:region:instance`). Required when the catalog entry's `reference.required` is `true`.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Your name for the connection, 1 to 64 characters with no line breaks, control or invisible format characters. Defaults to `projectRef`, or to `default` without one.",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "description": "The workload identity provider's full resource name: `//iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`."
+          },
+          "serviceAccount": {
+            "type": "string",
+            "description": "The email of the service account Sinatra acts as, ending in `.iam.gserviceaccount.com`."
+          },
+          "acknowledgementVersion": {
+            "type": "string",
+            "description": "The catalog entry's `acknowledgements.wif.version`, confirming you accepted its text."
+          },
+          "confirmations": {
+            "description": "Required: the catalog entry's `acknowledgements.wif.confirmations`, exactly and in order, each accepted by the person connecting.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "connector",
+          "provider",
+          "serviceAccount",
+          "acknowledgementVersion"
+        ],
+        "additionalProperties": false
       },
       "Connectors": {
         "type": "object",
@@ -12365,7 +12737,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_missing`, `telegram_unavailable`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `workspace_limit`."
+            "description": "A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `credentials_required`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_provider`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_service_account`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unavailable`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_missing`, `telegram_unavailable`, `turn_cap_locked`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `wif_api_disabled`, `wif_impersonate_refused`, `wif_not_workspace_scoped`, `wif_sts_refused`, `workspace_limit`."
           },
           "reason": {
             "description": "A sentence saying what went wrong and, where it helps, what to do. Written to show to a person.",
@@ -12376,11 +12748,11 @@
             "type": "string"
           },
           "refusal": {
-            "description": "Why a start was refused, on `payment_required` and `github_not_connected`. For `payment_required`: `own_credentials_required` or `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.",
+            "description": "Why a start was refused, on `credentials_required`, `payment_required` and `github_not_connected`. For `credentials_required`: `own_credentials_required`. For `payment_required`: `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.",
             "type": "string"
           },
           "billingUrl": {
-            "description": "The settings section that fixes the refusal: your model credentials or billing, on `payment_required`; billing, when starting a task, on `capacity_full`.",
+            "description": "The settings section that fixes the refusal: your model credentials, on `credentials_required`; billing, on `payment_required`, and when starting a task, on `capacity_full`.",
             "type": "string"
           },
           "settingsUrl": {
@@ -12672,7 +13044,7 @@
                 "type": "null"
               }
             ],
-            "description": "`user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or billing stopped the start, and this says why. `null` while scheduled runs are on."
+            "description": "`user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or no model is connected, and this says why. `null` while scheduled runs are on."
           },
           "createdAt": {
             "type": "string",
@@ -12764,7 +13136,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `payment_required`. `null` when there's nothing to say. Other codes can appear."
+                  "description": "Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `turn_cap_locked` (an earlier run's task stopped at the Free plan's 60-minute limit), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `credentials_required` or `payment_required`. `null` when there's nothing to say. Other codes can appear."
                 },
                 "reasonText": {
                   "anyOf": [
@@ -12956,7 +13328,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "`user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or billing stopped the start, and this says why. `null` while scheduled runs are on."
+                  "description": "`user` when a person paused it. Otherwise Sinatra paused it because a scheduled run was refused, such as when the owner left the workspace or no model is connected, and this says why. `null` while scheduled runs are on."
                 },
                 "createdAt": {
                   "type": "string",
@@ -13167,7 +13539,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `payment_required`. `null` when there's nothing to say. Other codes can appear."
+            "description": "Why the run didn't start, as a code, such as `previous_run_active` (an earlier run's task is still running or queued), `waiting_for_reply` (an earlier run's task waits for a reply), `turn_cap_locked` (an earlier run's task stopped at the Free plan's 60-minute limit), `paused`, `owner_left`, `capacity_full`, `start_failed`, or a refused start's error code such as `credentials_required` or `payment_required`. `null` when there's nothing to say. Other codes can appear."
           },
           "reasonText": {
             "anyOf": [
@@ -13242,11 +13614,11 @@
             "type": "string"
           },
           "refusal": {
-            "description": "Why a start was refused, on `payment_required` and `github_not_connected`. For `payment_required`: `own_credentials_required` or `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.",
+            "description": "Why a start was refused, on `credentials_required`, `payment_required` and `github_not_connected`. For `credentials_required`: `own_credentials_required`. For `payment_required`: `subscription_inactive`. For `github_not_connected`: `missing` or `suspended`.",
             "type": "string"
           },
           "billingUrl": {
-            "description": "The settings section that fixes the refusal: your model credentials or billing, on `payment_required`; billing, when starting a task, on `capacity_full`.",
+            "description": "The settings section that fixes the refusal: your model credentials, on `credentials_required`; billing, on `payment_required`, and when starting a task, on `capacity_full`.",
             "type": "string"
           },
           "settingsUrl": {
