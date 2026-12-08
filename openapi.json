@@ -10397,7 +10397,7 @@
           "Messages"
         ],
         "summary": "Send a message",
-        "description": "Sends a follow-up on a task and returns `202` with the message's id.\n\nAny member of the workspace can follow up on a task started from the API, CLI, MCP or dashboard. Follow up on other tasks, such as Linear or GitHub issues, where they started; here they return `409 not_an_api_task`. A task that has been idle for a while picks up again when you follow up.\n\nA message sent while the agent is working doesn't reach it. It waits and starts the next agent. A message isn't refused when the workspace is running as many agents at a time as its plan allows: the agent it starts takes a place in the queue, and if the queue is full, the refusal appears in the task's conversation instead.\n\nSend an `Idempotency-Key` so a retry is safe: a message retried with the same key is sent once. Keys belong to their sender, so two people using the same key send two messages. The key becomes the message's `messageId`.\n\nIf Sinatra saves the message but can't hand it to the agent yet, it answers `503 unavailable` with the `messageId`. Retry with that `messageId` as the `Idempotency-Key`, so the message is sent once.",
+        "description": "Sends a follow-up on a task and returns `202` with the message's id.\n\nAny member of the workspace can follow up on a task started from the API, CLI, MCP or dashboard. Follow up on other tasks, such as Linear or GitHub issues, where they started; here they return `409 not_an_api_task`. A task that has been idle for a while picks up again when you follow up.\n\nA message sent while the agent is working doesn't reach it. It waits and starts the next agent. If the working agent runs out of model quota, the waiting messages from whoever started it don't run: the error in the conversation says how many. Send them again with a new `Idempotency-Key`. A message isn't refused when the workspace is running as many agents at a time as its plan allows: the agent it starts takes a place in the queue, and if the queue is full, the refusal appears in the task's conversation instead.\n\nSend an `Idempotency-Key` so a retry is safe: a message retried with the same key is sent once. Keys belong to their sender, so two people using the same key send two messages. The key becomes the message's `messageId`.\n\nIf Sinatra saves the message but can't hand it to the agent yet, it answers `503 unavailable` with the `messageId`. Retry with that `messageId` as the `Idempotency-Key`, so the message is sent once.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -12248,7 +12248,7 @@
           "Recurring tasks"
         ],
         "summary": "Create a recurring task",
-        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 10 recurring tasks that aren't paused or ended in a workspace. `endsAt` is an optional future instant; `null` means no end date. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Model access, billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
+        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 20 recurring tasks that aren't paused or ended in a workspace. `endsAt` is an optional future instant; `null` means no end date. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Model access, billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -12335,7 +12335,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 20 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -12683,7 +12683,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 20 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -13145,7 +13145,7 @@
           "Recurring tasks"
         ],
         "summary": "Resume a recurring task",
-        "description": "Turns a paused recurring task's scheduled runs back on, from the next scheduled time. Only the owner can resume it. A resumed recurring task counts toward the owner's 10 that aren't paused or ended. Resuming does not change its end date.",
+        "description": "Turns a paused recurring task's scheduled runs back on, from the next scheduled time. Only the owner can resume it. A resumed recurring task counts toward the owner's 20 that aren't paused or ended. Resuming does not change its end date.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -13246,7 +13246,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `recurring_task_limit`: The owner already has 20 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
