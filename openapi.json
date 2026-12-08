@@ -70,6 +70,1899 @@
     }
   ],
   "paths": {
+    "/v1/workspaces/{workspaceId}/recurring-tasks/{taskId}/secrets": {
+      "get": {
+        "operationId": "recurringTaskSecrets.listSecrets",
+        "tags": [
+          "Recurring tasks"
+        ],
+        "summary": "List recurring task secret metadata",
+        "description": "Only the task's current owner may list secret names and proxy metadata, even if another member is a workspace admin or owner. Requires the recurring tasks rollout. No secret value, hint, ciphertext or wrapped key is returned.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "The recurring task's id, from `GET /v1/workspaces/{workspaceId}/recurring-tasks`. Not the id of a task a run started.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringTaskSecrets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The `error` code says which:\n\n- `actor_not_authorized`: Your workspace role can't do this.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The task or workspace is absent, you are not a member, or recurring tasks are disabled.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/recurring-tasks/{taskId}/secrets/{name}": {
+      "put": {
+        "operationId": "recurringTaskSecrets.putSecret",
+        "tags": [
+          "Recurring tasks"
+        ],
+        "summary": "Create or rotate a recurring task secret",
+        "description": "Current task owner only; workspace administrators have no override. Requires the recurring tasks rollout. Values are write-only and encrypted with workspace, task and name binding. Creation requires nonempty allowed hosts. Omitted proxy fields retain their stored values on rotation. Sinatra variables take precedence over task secrets, which take precedence over personal and repository secrets.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "The recurring task's id, from `GET /v1/workspaces/{workspaceId}/recurring-tasks`. Not the id of a task a run started.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringTaskSecretPutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringTaskSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_name`: The secret name is invalid or reserved.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.\n- `invalid_secret_value`: The secret value is empty or too large.\n- `secret_cap_exceeded`: This repository has reached its secret limit.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The `error` code says which:\n\n- `actor_not_authorized`: Your workspace role can't do this.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "recurringTaskSecrets.patchSecret",
+        "tags": [
+          "Recurring tasks"
+        ],
+        "summary": "Edit recurring task secret proxy metadata",
+        "description": "Current task owner only. Requires the recurring tasks rollout. Supply at least one of hosts, header or prefix without reading or changing the value. At least one allowed host must remain. Task and owner cannot be changed.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "The recurring task's id, from `GET /v1/workspaces/{workspaceId}/recurring-tasks`. Not the id of a task a run started.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringTaskSecretPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringTaskSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The `error` code says which:\n\n- `actor_not_authorized`: Your workspace role can't do this.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "recurringTaskSecrets.deleteSecret",
+        "tags": [
+          "Recurring tasks"
+        ],
+        "summary": "Remove a recurring task secret",
+        "description": "Current task owner only, even for workspace admins. Requires the recurring tasks rollout. Removes the secret and invalidates its proxy bindings; an absent secret returns 404.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "The recurring task's id, from `GET /v1/workspaces/{workspaceId}/recurring-tasks`. Not the id of a task a run started.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. No response body.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The `error` code says which:\n\n- `actor_not_authorized`: Your workspace role can't do this.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/personal-secrets": {
+      "get": {
+        "operationId": "personalSecrets.workspace.list",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "List your workspace-scoped personal secret metadata",
+        "description": "Any current workspace member can list only their own secret names and proxy metadata. Only user-wide secrets are included; repository-scoped secrets are listed separately. No value, masked suffix, ciphertext or wrapped key is returned. Ownership is always the authenticated user.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your secret metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecrets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/personal-secrets/{name}": {
+      "put": {
+        "operationId": "personalSecrets.workspace.put",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Create or rotate your workspace-scoped personal secret",
+        "description": "Any current workspace member can create or rotate their own secret, never another member's. Creation requires nonempty allowed hosts; omitted proxy fields retain their stored values on rotation. Values are write-only and encrypted with workspace and user binding. Ownership cannot be supplied or changed.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSecretPutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved metadata only; no value material.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_name`: The secret name is invalid or reserved.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.\n- `invalid_secret_value`: The secret value is empty or too large.\n- `secret_cap_exceeded`: You have reached the personal secret limit for this scope.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "personalSecrets.workspace.patch",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Edit your workspace-scoped personal secret metadata",
+        "description": "Any current workspace member can edit their own secret's allowed hosts, header or prefix without reading or changing the stored value. At least one field and at least one allowed host are required. Ownership and scope cannot be changed.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSecretPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: Your secret is absent in this scope, or the workspace is absent or you are not a member.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "personalSecrets.workspace.delete",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Delete your workspace-scoped personal secret",
+        "description": "Any current workspace member can delete only their own secret in this scope. Other members' secrets are unaffected. An absent own secret returns 404.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. There is no response body.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: Your secret is absent in this scope, or the workspace is absent or you are not a member.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/repos/{repoId}/personal-secrets": {
+      "get": {
+        "operationId": "personalSecrets.repository.list",
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "List your repository-scoped personal secret metadata",
+        "description": "Any current workspace member can list only their own secret names and proxy metadata. Only secrets for this repository are included; user-wide secrets are listed separately. No value, masked suffix, ciphertext or wrapped key is returned. Ownership is always the authenticated user.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "path",
+            "required": true,
+            "description": "The repository id from the repos data in GET /v1/workspaces/{workspaceId}.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your secret metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecrets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.\n- `repo_not_found`: The repository does not exist in this workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/repos/{repoId}/personal-secrets/{name}": {
+      "put": {
+        "operationId": "personalSecrets.repository.put",
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Create or rotate your repository-scoped personal secret",
+        "description": "Any current workspace member can create or rotate their own secret, never another member's. Creation requires nonempty allowed hosts; omitted proxy fields retain their stored values on rotation. Values are write-only and encrypted with workspace and user binding. Ownership cannot be supplied or changed.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "path",
+            "required": true,
+            "description": "The repository id from the repos data in GET /v1/workspaces/{workspaceId}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSecretPutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved metadata only; no value material.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_name`: The secret name is invalid or reserved.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.\n- `invalid_secret_value`: The secret value is empty or too large.\n- `secret_cap_exceeded`: You have reached the personal secret limit for this scope.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.\n- `repo_not_found`: The repository does not exist in this workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "personalSecrets.repository.patch",
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Edit your repository-scoped personal secret metadata",
+        "description": "Any current workspace member can edit their own secret's allowed hosts, header or prefix without reading or changing the stored value. At least one field and at least one allowed host are required. Ownership and scope cannot be changed.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "path",
+            "required": true,
+            "description": "The repository id from the repos data in GET /v1/workspaces/{workspaceId}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSecretPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated metadata only.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body doesn't name an issue. Send `source` with `id` for Linear, or with `repo` and `number` for GitHub, as JSON with `Content-Type: application/json`.\n- `invalid_secret_header`: The proxy header name is invalid.\n- `invalid_secret_hosts`: Set at least one valid allowed proxy host.\n- `invalid_secret_prefix`: The proxy header prefix is invalid.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: Your secret is absent in this scope, or the workspace is absent or you are not a member.\n- `repo_not_found`: The repository does not exist in this workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "personalSecrets.repository.delete",
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Delete your repository-scoped personal secret",
+        "description": "Any current workspace member can delete only their own secret in this scope. Other members' secrets are unaffected. An absent own secret returns 404.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "path",
+            "required": true,
+            "description": "The repository id from the repos data in GET /v1/workspaces/{workspaceId}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The secret's environment-variable name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. There is no response body.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: Your secret is absent in this scope, or the workspace is absent or you are not a member.\n- `repo_not_found`: The repository does not exist in this workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/repos/{repoId}/sinatrarc": {
       "get": {
         "operationId": "repos.getConfig",
@@ -865,7 +2758,7 @@
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "The repository secret's environment-variable name.",
+            "description": "The secret's environment-variable name.",
             "schema": {
               "type": "string"
             }
@@ -1070,7 +2963,7 @@
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "The repository secret's environment-variable name.",
+            "description": "The secret's environment-variable name.",
             "schema": {
               "type": "string"
             }
@@ -1260,7 +3153,7 @@
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "The repository secret's environment-variable name.",
+            "description": "The secret's environment-variable name.",
             "schema": {
               "type": "string"
             }
@@ -3643,6 +5536,302 @@
           },
           "404": {
             "description": "Not found. The `error` code says which:\n\n- `model_key_not_found`: No key exists for this provider in the workspace.\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large. The `error` code says which:\n\n- `bad_request`: The body is too large.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type. The `error` code says which:\n\n- `bad_request`: The body's `Content-Type` isn't one the API reads. Send JSON with `Content-Type: application/json`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/personal-agent-instructions": {
+      "get": {
+        "operationId": "workspaces.getPersonalAgentInstructions",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Read your personal agent instructions",
+        "description": "Any workspace member can read only their own instructions. Omit repoId for your global scope, or supply a stable repository id for exactly that scope. No fallback to global instructions is applied.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "query",
+            "required": false,
+            "description": "The stable repository id in this workspace. Omit for your global instructions.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your instructions for the selected scope, or null.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalAgentInstructions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `invalid_query`: Send only an optional nonempty repoId.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.\n- `repo_not_found`: The repository does not exist in this workspace.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The `error` code says which:\n\n- `bad_request`: You're over the request rate limit: 600 GET requests a minute, or 120 POST, PUT, PATCH or DELETE requests a minute, per token and per endpoint. Wait the seconds in the `Retry-After` header, then retry.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. The `error` code says which:\n\n- `internal_error`: Something went wrong on Sinatra's side. Retry; if it keeps happening, share the `x-request-id` header with support.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "workspaces.setPersonalAgentInstructions",
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Set your personal agent instructions",
+        "description": "Any workspace member can replace only their own instructions for the selected scope. Omit repoId for global instructions. Trims whitespace; empty clears. Each scope allows 2000 Unicode code points. Changes apply on the next task-owner turn, never other users' tasks or PR reviews. Personal instructions have lower precedence than Sinatra, workspace and repository instructions.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "The workspace's id, from `GET /v1/me`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repoId",
+            "in": "query",
+            "required": false,
+            "description": "The stable repository id in this workspace. Omit for your global instructions.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalAgentInstructionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Your saved instructions, or null after clearing.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalAgentInstructions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `instructions_too_long`: Trimmed instructions exceed 2000 Unicode code points.\n- `invalid_body`: Send only instructions as a string.\n- `invalid_query`: Send only an optional nonempty repoId.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. The `error` code says which:\n\n- `invalid_token`: The token is missing, malformed, expired or revoked, or it's an OAuth access token issued for Sinatra's MCP server rather than this API.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWWAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. The `error` code says which:\n\n- `not_found`: The workspace doesn't exist, or you aren't a member of it. The API answers 404 and never 403, so it doesn't reveal which workspaces exist.\n- `repo_not_found`: The repository does not exist in this workspace.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -7542,7 +9731,7 @@
           "Tasks"
         ],
         "summary": "Start a task",
-        "description": "Starts a task and returns `202` with the task and the id of your first message. The task runs like any other: it gets a sandbox, can open a pull request, and shows up in the dashboard.\n\nOnly `prompt` is required. `title` defaults to the prompt's first line, up to 80 characters. `repo` is optional: omit it to use the workspace's only connected repository, even an empty one; with several, the agent picks. `model` is optional: omit it to use your default or the workspace default. See [Models](https://docs.sinatra.dev/docs/configuration/models).\n\nBefore it makes the task, Sinatra checks that the workspace is connected to GitHub when the start names a repository (without GitHub a task that names none can still answer, research or plan), that billing allows the task, and that the queue has room. A refusal says which in its `error` code, and a retry with the same key of a start that already made its task is never refused.\n\nSend an `Idempotency-Key` so a retry is safe. A start retried with the same key returns the same task and never starts a second one. The same key with a different prompt, or a different repository, title or model if you send them, is `409 idempotency_conflict`. Keys belong to the person who sent them. The key becomes the first message's `messageId`.\n\nIf Sinatra saves your request but can't hand it to the agent yet, it answers `503 unavailable` with the new `taskId` and `messageId`. Retry with the same key, or send a message on that task, which sends your prompt first.\n\nA task started this way counts against the workspace's plan like any other. Each agent takes one of the plan's running places; past that it waits. See [How the queue works](https://docs.sinatra.dev/docs/managed/billing#how-the-queue-works). It also needs model access, like a task delegated from Linear or GitHub. See [Models](https://docs.sinatra.dev/docs/configuration/models).",
+        "description": "Starts a task and returns `202` with the task and the id of your first message. The task runs like any other: it gets a sandbox, can open a pull request, and shows up in the dashboard.\n\nOnly `prompt` is required. `title` defaults to the prompt's first line, up to 80 characters. `repo` is optional: omit it to use the workspace's only connected repository, even an empty one; with several, the agent picks. `model` is optional: omit it to use your default or the workspace default. `effort` optionally overrides the reasoning effort and must be supported by the selected engine and model; omit it to keep the inherited effort. See [Models](https://docs.sinatra.dev/docs/configuration/models).\n\nBefore it makes the task, Sinatra checks that the workspace is connected to GitHub when the start names a repository (without GitHub a task that names none can still answer, research or plan), that billing allows the task, and that the queue has room. A refusal says which in its `error` code, and a retry with the same key of a start that already made its task is never refused.\n\nSend an `Idempotency-Key` so a retry is safe. A start retried with the same key returns the same task and never starts a second one. The same key with a different prompt, or a different repository, title, model or effort if you send them, is `409 idempotency_conflict`. Keys belong to the person who sent them. The key becomes the first message's `messageId`.\n\nIf Sinatra saves your request but can't hand it to the agent yet, it answers `503 unavailable` with the new `taskId` and `messageId`. Retry with the same key, or send a message on that task, which sends your prompt first.\n\nA task started this way counts against the workspace's plan like any other. Each agent takes one of the plan's running places; past that it waits. See [How the queue works](https://docs.sinatra.dev/docs/managed/billing#how-the-queue-works). It also needs model access, like a task delegated from Linear or GitHub. See [Models](https://docs.sinatra.dev/docs/configuration/models).",
         "parameters": [
           {
             "name": "workspaceId",
@@ -7584,7 +9773,7 @@
             }
           },
           "400": {
-            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_idempotency_key`: The `Idempotency-Key` isn't 1 to 128 printable ASCII characters, with no spaces.\n- `invalid_model`: `model` isn't a model Sinatra offers.\n- `invalid_prompt`: `prompt` is missing, empty, or over 100,000 characters. A body not sent as `application/json` has no `prompt`.\n- `invalid_repo`: `repo` isn't a repository connected to the workspace.\n- `invalid_title`: `title` is empty or over 200 characters.",
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_effort`: `effort` isn't supported by the task's selected engine and model. `reason` says what to fix.\n- `invalid_idempotency_key`: The `Idempotency-Key` isn't 1 to 128 printable ASCII characters, with no spaces.\n- `invalid_model`: `model` isn't a model Sinatra offers.\n- `invalid_prompt`: `prompt` is missing, empty, or over 100,000 characters. A body not sent as `application/json` has no `prompt`.\n- `invalid_repo`: `repo` isn't a repository connected to the workspace.\n- `invalid_title`: `title` is empty or over 200 characters.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -7632,7 +9821,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full. `reason` is the message to show, the same one the dashboard shows. When starting a task, the body also has `plan`, `running`, `queued` and `billingUrl`.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The start names a repository but the workspace isn't connected to GitHub (`refusal` is `missing`), or its GitHub App installation is suspended (`refusal` is `suspended`). Without GitHub, a start that names no repository runs: it can answer, research or plan. `reason` says what to do and ends with `settingsUrl`: the workspace's Integrations settings, where an owner or admin connects GitHub, or the installation's page on GitHub when it's suspended.\n- `idempotency_conflict`: The `Idempotency-Key` was already used for a start with a different prompt, or a different repository, title or model if the retry sends them.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.",
+            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full. `reason` is the message to show, the same one the dashboard shows. When starting a task, the body also has `plan`, `running`, `queued` and `billingUrl`.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The start names a repository but the workspace isn't connected to GitHub (`refusal` is `missing`), or its GitHub App installation is suspended (`refusal` is `suspended`). Without GitHub, a start that names no repository runs: it can answer, research or plan. `reason` says what to do and ends with `settingsUrl`: the workspace's Integrations settings, where an owner or admin connects GitHub, or the installation's page on GitHub when it's suspended.\n- `idempotency_conflict`: The `Idempotency-Key` was already used for a start with a different prompt, or a different repository, title, model or effort if the retry sends them.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -9957,7 +12146,7 @@
           "Recurring tasks"
         ],
         "summary": "List recurring tasks",
-        "description": "Lists the workspace's recurring tasks, newest first, each with its owner, its most recent run and when it next runs. Any workspace member can list them. A recurring task starts a task on its schedule, as the member who created it, until someone pauses or deletes it.",
+        "description": "Lists the workspace's recurring tasks, newest first, each with its owner, its most recent run and when it next runs. Any workspace member can list them. A recurring task starts a task on its schedule, as the member who created it, until its end date or someone pauses or deletes it.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -10059,7 +12248,7 @@
           "Recurring tasks"
         ],
         "summary": "Create a recurring task",
-        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 10 recurring tasks that aren't paused in a workspace. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Model access, billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
+        "description": "Creates a prompt that starts a task on a schedule. Any workspace member can create one, and owns what they create: every run starts a task as them, the way a start from this API does, with no repository named. A member can have up to 10 recurring tasks that aren't paused or ended in a workspace. `endsAt` is an optional future instant; `null` means no end date. `name` defaults to the prompt's first line and `notifyByEmail` to `true`. Model access, billing and the GitHub connection are checked now and again at every run; a full queue doesn't stop a create.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -10098,7 +12287,7 @@
             }
           },
           "400": {
-            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body has a field that isn't documented or has the wrong type, `cadence` or `timezone` is invalid, or `cadence` or `timezone` is missing.\n- `invalid_prompt`: `prompt` is empty after trimming, or the first message a run sends, the prompt under two lines naming the recurring task and the run's time, is over 100,000 characters. Also answered when `prompt` is missing.\n- `invalid_title`: `name` is `null`, not a string, empty, or over 200 characters after trimming.",
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body has a field that isn't documented or has the wrong type, `cadence` or `timezone` is invalid or missing, or `endsAt` is not an ISO timestamp or null.\n- `invalid_effort`: `effort` isn't supported by the task's selected engine and model. `reason` says what to fix.\n- `invalid_ends_at`: The end date must be in the future.\n- `invalid_model`: `model` isn't a model Sinatra offers.\n- `invalid_prompt`: `prompt` is empty after trimming, or the first message a run sends, the prompt under two lines naming the recurring task and the run's time, is over 100,000 characters. Also answered when `prompt` is missing.\n- `invalid_title`: `name` is `null`, not a string, empty, or over 200 characters after trimming.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10146,7 +12335,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10383,7 +12572,7 @@
           "Recurring tasks"
         ],
         "summary": "Edit a recurring task",
-        "description": "Changes a recurring task's name, prompt, schedule, time zone or email setting. Only the owner can edit it. Fields you leave out stay as they are, and a paused recurring task stays paused. Model access, billing and the GitHub connection are checked again, as for a create. Runs already made keep the prompt and name they had.",
+        "description": "Changes a recurring task's name, prompt, model, effort, schedule, time zone, end date or email setting. Only the owner can edit it. Fields you leave out stay as they are; `null` clears a model or effort override to inherit defaults, and a paused recurring task stays paused. A supplied `endsAt` must be in the future, or `null` to clear it. Extending or clearing an ended task's end date makes it active again, subject to the active-task limit. Model access, billing and the GitHub connection are checked again, as for a create. Runs already made keep the prompt and name they had.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -10431,7 +12620,7 @@
             }
           },
           "400": {
-            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body has a field that isn't documented or has the wrong type, or `cadence` or `timezone` is invalid.\n- `invalid_prompt`: `prompt` is empty after trimming, or the first message a run sends, the prompt under two lines naming the recurring task and the run's time, is over 100,000 characters.\n- `invalid_title`: `name` is `null`, not a string, empty, or over 200 characters after trimming.",
+            "description": "Bad request. The `error` code says which:\n\n- `bad_request`: The body isn't valid JSON, or is empty.\n- `invalid_body`: The body has a field that isn't documented or has the wrong type, `cadence` or `timezone` is invalid, or `endsAt` is not an ISO timestamp or null.\n- `invalid_effort`: `effort` isn't supported by the task's selected engine and model. `reason` says what to fix.\n- `invalid_ends_at`: The end date must be in the future.\n- `invalid_model`: `model` isn't a model Sinatra offers.\n- `invalid_prompt`: `prompt` is empty after trimming, or the first message a run sends, the prompt under two lines naming the recurring task and the run's time, is over 100,000 characters.\n- `invalid_title`: `name` is `null`, not a string, empty, or over 200 characters after trimming.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10494,7 +12683,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.",
+            "description": "Conflict. The `error` code says which:\n\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -10956,7 +13145,7 @@
           "Recurring tasks"
         ],
         "summary": "Resume a recurring task",
-        "description": "Turns a paused recurring task's scheduled runs back on, from the next scheduled time. Only the owner can resume it. A resumed recurring task counts toward the owner's 10 that aren't paused.",
+        "description": "Turns a paused recurring task's scheduled runs back on, from the next scheduled time. Only the owner can resume it. A resumed recurring task counts toward the owner's 10 that aren't paused or ended. Resuming does not change its end date.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -11057,7 +13246,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused. Pause or delete one first.",
+            "description": "Conflict. The `error` code says which:\n\n- `recurring_task_limit`: The owner already has 10 recurring tasks in this workspace that aren't paused or ended. Pause or delete one first.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -11260,7 +13449,7 @@
             }
           },
           "409": {
-            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full, so the run didn't start. `reason` is the message to show, the same one the dashboard shows.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `feature_off`: Recurring tasks were turned off for the workspace while the run was starting.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `owner_left`: The owner is no longer a member of the workspace.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `previous_run_active`: An earlier run's task is still running or queued, or another run is still starting. Try again once it finishes.\n- `start_failed`: The run couldn't start before the recurring task's next scheduled time.\n- `task_missing`: The recurring task was deleted while the run was starting.\n- `turn_cap_locked`: An earlier run's task stopped at the Free plan's 60-minute limit. Open it to continue it or dismiss it, then try again.\n- `waiting_for_reply`: An earlier run's task is waiting for a reply. Answer it or dismiss it, then try again.",
+            "description": "Conflict. The `error` code says which:\n\n- `capacity_full`: The workspace's queue is full, so the run didn't start. `reason` is the message to show, the same one the dashboard shows.\n- `credentials_required`: You have no model connected in this workspace (`refusal` is `own_credentials_required`), so Sinatra can't run the task. `reason` says what to do and ends with `billingUrl`, your model credentials settings. Before this code existed the same refusal was `payment_required`.\n- `feature_off`: Recurring tasks were turned off for the workspace while the run was starting.\n- `github_not_connected`: The workspace's GitHub App installation is suspended (`refusal` is `suspended`). `reason` says what to do and ends with `settingsUrl`, the installation's page on GitHub. A workspace not connected to GitHub at all isn't refused: runs name no repository.\n- `owner_left`: The owner is no longer a member of the workspace.\n- `payment_required`: The workspace's subscription is past due (`refusal` is `subscription_inactive`), so new tasks are paused until a workspace owner updates the card. `reason` says what to do and ends with `billingUrl`, the workspace's billing settings.\n- `previous_run_active`: An earlier run's task is still running or queued, or another run is still starting. Try again once it finishes.\n- `start_failed`: The run couldn't start before the recurring task's next scheduled time.\n- `task_ended`: The recurring task has reached its end date. Set a future end date or clear it before running again.\n- `task_missing`: The recurring task was deleted while the run was starting.\n- `turn_cap_locked`: An earlier run's task stopped at the Free plan's 60-minute limit. Open it to continue it or dismiss it, then try again.\n- `waiting_for_reply`: An earlier run's task is waiting for a reply. Answer it or dismiss it, then try again.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -12517,6 +14706,40 @@
           "notifyByEmail": {
             "type": "boolean",
             "description": "Whether the owner gets an email when each run's agent finishes or needs a reply. Defaults to `true`."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stop starting runs at this instant. Must be in the future when supplied. `null` removes the end date; omitted on update preserves it. Ended tasks do not count toward the active-task limit."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model id from Sinatra's catalog, as for a normal task start. `null` inherits the owner's or workspace's default; on update, omit to keep the saved override. A retired stored model falls back to defaults at run time."
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reasoning effort supported by the selected model, as for a normal task start. `null` inherits the default effort; on update, omit to keep the saved override."
           }
         },
         "required": [
@@ -12570,6 +14793,10 @@
                 "type": "null"
               }
             ]
+          },
+          "effort": {
+            "description": "A reasoning effort supported by the task's selected engine and model. Omit it to keep the inherited effort.",
+            "type": "string"
           }
         },
         "required": [
@@ -12737,7 +14964,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `credentials_required`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_provider`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_service_account`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unavailable`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_missing`, `telegram_unavailable`, `turn_cap_locked`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `wif_api_disabled`, `wif_impersonate_refused`, `wif_not_workspace_scoped`, `wif_sts_refused`, `workspace_limit`."
+            "description": "A machine-readable code, such as `invalid_prompt`. Branch on this, not on `reason`. New codes can appear. Known codes: `acknowledgement_required`, `actor_not_authorized`, `already_member`, `already_subscribed`, `assigned_to_other`, `bad_request`, `billing_disabled`, `capability_request_not_found`, `capability_target_not_authorized`, `capacity_full`, `code_exchange_failed`, `connection_not_found`, `connector_cap_exceeded`, `connector_label_taken`, `connector_not_found`, `consumed`, `credentials_required`, `customer_missing`, `declined`, `device_auth_not_enabled`, `expired`, `feature_off`, `forbidden`, `github_identity_required`, `github_not_connected`, `github_rate_limited`, `idempotency_conflict`, `illegal_role`, `instructions_too_long`, `internal_error`, `invalid_body`, `invalid_code`, `invalid_cursor`, `invalid_effort`, `invalid_ends_at`, `invalid_idempotency_key`, `invalid_label`, `invalid_limit`, `invalid_model`, `invalid_model_selection`, `invalid_name`, `invalid_override_fragment`, `invalid_pending_connect`, `invalid_project_ref`, `invalid_prompt`, `invalid_provider`, `invalid_query`, `invalid_repo`, `invalid_secret_header`, `invalid_secret_hosts`, `invalid_secret_name`, `invalid_secret_prefix`, `invalid_secret_value`, `invalid_service_account`, `invalid_status`, `invalid_title`, `invalid_token`, `invalid_token_value`, `invite_delivery_failed`, `invite_limit`, `invite_not_found`, `invite_revoked`, `issue_closed`, `issue_not_found`, `key_validation_failed`, `linear_app_user_missing`, `linear_identity_conflict`, `linear_identity_unlinked`, `linear_not_connected`, `linear_reconnect_required`, `membership_not_found`, `method_not_supported`, `model_key_not_found`, `no_checkout_url`, `no_customer`, `no_portal_url`, `not_an_api_task`, `not_an_issue`, `not_connected`, `not_found`, `not_needs_input`, `not_running`, `owner_left`, `payment_required`, `plan_required`, `plans_not_configured`, `previous_run_active`, `provider_unavailable`, `provider_unreachable`, `recurring_task_limit`, `repo_disabled`, `repo_environments_not_enabled`, `repo_not_found`, `request_not_found`, `request_not_pending`, `revoked`, `secret_cap_exceeded`, `slack_disabled`, `start_failed`, `state_mismatch`, `task_ended`, `task_missing`, `telegram_unavailable`, `turn_cap_locked`, `unavailable`, `unsupported_integration`, `unsupported_provider`, `usage_unavailable`, `waiting_for_reply`, `wif_api_disabled`, `wif_impersonate_refused`, `wif_not_workspace_scoped`, `wif_sts_refused`, `workspace_limit`."
           },
           "reason": {
             "description": "A sentence saying what went wrong and, where it helps, what to do. Written to show to a person.",
@@ -12930,6 +15157,152 @@
         ],
         "description": "A page of a task's conversation."
       },
+      "PersonalAgentInstructions": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your trimmed instructions for exactly this scope, or null when none are saved. Never another member's instructions."
+          }
+        },
+        "required": [
+          "instructions"
+        ]
+      },
+      "PersonalAgentInstructionsRequest": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "Your private instructions, at most 2000 Unicode code points after trimming. Empty or whitespace-only text clears this scope."
+          }
+        },
+        "required": [
+          "instructions"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalSecret": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "repoId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a user-wide secret; otherwise the repository scope."
+          },
+          "name": {
+            "type": "string"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "repoId",
+          "name",
+          "hosts",
+          "header",
+          "prefix",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "The authenticated member's secret metadata only. Values, masked suffixes, ciphertext and wrapped keys are never returned."
+      },
+      "PersonalSecretPatchRequest": {
+        "type": "object",
+        "properties": {
+          "hosts": {
+            "description": "Allowed proxy target hosts. Required and nonempty on creation; omitted fields retain their stored values on rotation.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supply at least one proxy metadata field. Ownership and scope cannot be changed."
+      },
+      "PersonalSecretPutRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Write-only secret value. Encrypted with workspace and user binding."
+          },
+          "hosts": {
+            "description": "Allowed proxy target hosts. Required and nonempty on creation; omitted fields retain their stored values on rotation.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalSecrets": {
+        "type": "object",
+        "properties": {
+          "secrets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalSecret"
+            }
+          }
+        },
+        "required": [
+          "secrets"
+        ]
+      },
       "PullRequest": {
         "type": "object",
         "properties": {
@@ -13011,6 +15384,40 @@
             "type": "boolean",
             "description": "Whether the owner gets an email when each run's agent finishes or needs a reply. Defaults to `true`."
           },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stop starting runs at this instant. Must be in the future when supplied. `null` removes the end date; omitted on update preserves it. Ended tasks do not count toward the active-task limit."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model id from Sinatra's catalog, as for a normal task start. `null` inherits the owner's or workspace's default; on update, omit to keep the saved override. A retired stored model falls back to defaults at run time."
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reasoning effort supported by the selected model, as for a normal task start. `null` inherits the default effort; on update, omit to keep the saved override."
+          },
           "nextRunAt": {
             "anyOf": [
               {
@@ -13021,7 +15428,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the next scheduled run starts. `null` while paused."
+            "description": "When the next scheduled run starts. `null` while paused, ended, or when the next occurrence is at or after the end date."
           },
           "pausedAt": {
             "anyOf": [
@@ -13064,13 +15471,16 @@
           "cadence",
           "timezone",
           "notifyByEmail",
+          "endsAt",
+          "model",
+          "effort",
           "nextRunAt",
           "pausedAt",
           "pausedReason",
           "createdAt",
           "updatedAt"
         ],
-        "description": "A recurring task: a prompt that starts a task on a schedule, as the member who created it, until someone pauses or deletes it."
+        "description": "A recurring task: a prompt that starts a task on a schedule, as the member who created it, until its end date or someone pauses or deletes it."
       },
       "RecurringTaskDetail": {
         "type": "object",
@@ -13295,6 +15705,40 @@
                   "type": "boolean",
                   "description": "Whether the owner gets an email when each run's agent finishes or needs a reply. Defaults to `true`."
                 },
+                "endsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Stop starting runs at this instant. Must be in the future when supplied. `null` removes the end date; omitted on update preserves it. Ended tasks do not count toward the active-task limit."
+                },
+                "model": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A model id from Sinatra's catalog, as for a normal task start. `null` inherits the owner's or workspace's default; on update, omit to keep the saved override. A retired stored model falls back to defaults at run time."
+                },
+                "effort": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Reasoning effort supported by the selected model, as for a normal task start. `null` inherits the default effort; on update, omit to keep the saved override."
+                },
                 "nextRunAt": {
                   "anyOf": [
                     {
@@ -13305,7 +15749,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "When the next scheduled run starts. `null` while paused."
+                  "description": "When the next scheduled run starts. `null` while paused, ended, or when the next occurrence is at or after the end date."
                 },
                 "pausedAt": {
                   "anyOf": [
@@ -13400,6 +15844,9 @@
                 "cadence",
                 "timezone",
                 "notifyByEmail",
+                "endsAt",
+                "model",
+                "effort",
                 "nextRunAt",
                 "pausedAt",
                 "pausedReason",
@@ -13467,6 +15914,40 @@
           "notifyByEmail": {
             "type": "boolean",
             "description": "Whether the owner gets an email when each run's agent finishes or needs a reply. Defaults to `true`."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stop starting runs at this instant. Must be in the future when supplied. `null` removes the end date; omitted on update preserves it. Ended tasks do not count toward the active-task limit."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model id from Sinatra's catalog, as for a normal task start. `null` inherits the owner's or workspace's default; on update, omit to keep the saved override. A retired stored model falls back to defaults at run time."
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reasoning effort supported by the selected model, as for a normal task start. `null` inherits the default effort; on update, omit to keep the saved override."
           }
         },
         "additionalProperties": false,
@@ -13661,6 +16142,112 @@
           "error"
         ],
         "description": "An error from running a recurring task now."
+      },
+      "RecurringTaskSecret": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recurringTaskId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "recurringTaskId",
+          "name",
+          "hosts",
+          "header",
+          "prefix",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "Current task owner's secret metadata only. No value, masked suffix, ciphertext or wrapped key is returned."
+      },
+      "RecurringTaskSecretPatchRequest": {
+        "type": "object",
+        "properties": {
+          "hosts": {
+            "description": "Allowed proxy target hosts. Required and nonempty on creation; omitted fields retain their stored values on rotation.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supply at least one proxy metadata field. Does not change the value or ownership."
+      },
+      "RecurringTaskSecretPutRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Write-only value, encrypted with workspace, recurring task and name binding."
+          },
+          "hosts": {
+            "description": "Allowed proxy target hosts. Required and nonempty on creation; omitted fields retain their stored values on rotation.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "header": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "RecurringTaskSecrets": {
+        "type": "object",
+        "properties": {
+          "secrets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringTaskSecret"
+            }
+          }
+        },
+        "required": [
+          "secrets"
+        ]
       },
       "RecurringTaskStarted": {
         "type": "object",
